@@ -503,7 +503,7 @@
         <button type="button" class="addrow-btn" onclick="addFluidTrackRow()">+ Add fluid line</button>
       </div>
       <div class="legend-row" id="fluid-mode-selector" style="padding:2px 0 0;border-top:none;">
-        <span style="font-size:10px;color:var(--muted);">Tap Start, Finish or Ongoing, then click a fluid's line (up to 3 runs per line; a repeat can only start after the previous run is finished):</span>
+        <span style="font-size:10px;color:var(--muted);" class="no-print">Tap Start, Finish or Ongoing, then click a fluid's line (up to 3 runs per line; a repeat can only start after the previous run is finished):</span>
         <button type="button" class="legend-btn active" data-m="start"><span class="legend-sym" style="color:#1d5fd6;">○</span> Start</button>
         <button type="button" class="legend-btn" data-m="finish"><span class="legend-sym" style="color:#c0392b;">×</span> Finish</button>
         <button type="button" class="legend-btn" data-m="ongoing"><span class="legend-sym" style="color:#b3720a;">></span> Ongoing</button>
@@ -538,6 +538,11 @@
         <label class="chk"><input type="checkbox" id="pos-supine">Supine</label>
         <label class="chk"><input type="checkbox" id="pos-tiltwedge">Tilt/Wedge</label>
         <label class="chk"><input type="checkbox">Lithotomy</label>
+        <div class="section-label" style="margin-top:6px;">Labels</div>
+        <label class="chk"><span class="legend-sym">∨</span> SBP</label>
+        <label class="chk"><span class="legend-sym">×</span> MAP</label>
+        <label class="chk"><span class="legend-sym">∧</span> DBP</label>
+        <label class="chk"><span class="legend-sym">•</span> HR</label>
         <div class="legend-row no-print" id="chart-mode-selector">
           <span class="mode-label" title="Manual: click a column to plot the active parameter. Drag: press and drag across the chart to trace it continuously. Auto-cycle: each click plots, then auto-advances SBP → MAP → HR.">Charting mode:</span>
           <button type="button" class="legend-btn active" data-mode="manual">Manual click</button>
@@ -762,14 +767,14 @@ const DRUG_H = 18;
 // Standard doses — suggested (and editable) only for the first dose logged on a
 // line; every dose after that always asks fresh, since repeat doses vary.
 const DRUG_DEFAULTS = {
-  'cefzol': '2g',
+  'cefzol': '2 g',
   'oxytocin': '2.5 IU',
-  'ondansetron': '4mg',
-  'perfalgan': '1g',
-  'dexamethasone': '8mg',
-  'morphine': '10mg IM',
-  'indomethacin': '100mg PR',
-  'txa': '1g',
+  'ondansetron': '4 mg',
+  'perfalgan': '1 g',
+  'dexamethasone': '8 mg',
+  'morphine': '10 mg IM',
+  'indomethacin': '100 mg PR',
+  'txa': '1 g',
   'cacl': '10 ml',
   'ca-gluconate': '10 ml',
   'clindamycin': '600 mg',
@@ -1586,9 +1591,9 @@ function applyDrRosslee(){
   document.getElementById('anaes-gp2').checked = true;
 
   // Metoclopramide is hidden (and unticked/cleared); Reset brings it back.
-  const row = document.getElementById('premed-maxalon-row');
-  row.querySelectorAll('input').forEach(i=>{ if(i.type==='checkbox') i.checked=false; else i.value=''; });
-  row.style.display = 'none';
+  // const row = document.getElementById('premed-maxalon-row');
+  // row.querySelectorAll('input').forEach(i=>{ if(i.type==='checkbox') i.checked=false; else i.value=''; });
+  // row.style.display = 'none';
 
   // Drugs go straight after Ondansetron, reusing empty lines there first.
   const container = document.getElementById('grid-drugs');
