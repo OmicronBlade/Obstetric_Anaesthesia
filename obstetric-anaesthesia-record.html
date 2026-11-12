@@ -104,9 +104,27 @@
   .tgrid .cell.q15 input{font-weight:600;}
   .tgrid.header .lbl{font-weight:600;}
   .tgrid.header .cell input{font-size:8.5px;color:var(--ink);text-align:left;padding-left:2px;}
-  .fluid-lbl{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:3px 4px;}
+  /* Time labels are centred on the cell's LEFT edge (the gridline) so the ":" sits on the line:
+     hour to its left, minute to its right. Tabular figures keep the colon at the exact centre. */
+  .tgrid.header .cell{position:relative;overflow:visible;}
+  .tgrid.header .cell input.time-in{position:absolute;top:0;left:-20px;width:40px;height:100%;text-align:center;padding:0;font-size:10px;font-variant-numeric:tabular-nums;background:transparent;z-index:1;}
+  .fluid-lbl{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:3px 21px 3px 4px;}
   .fluid-lbl input{width:100%;font-size:9.5px;border:none;background:transparent;}
-  .fluid-lbl input.fluid-vol{border-top:1px solid #ddd;padding-top:2px;}
+  .fluid-vol-wrap{display:flex;align-items:center;gap:3px;border-top:1px solid #ddd;padding-top:2px;}
+  .fluid-vol-wrap input.fluid-vol{flex:1 1 auto;min-width:0;text-align:right;-moz-appearance:textfield;}
+  .fluid-vol-wrap input.fluid-vol::-webkit-inner-spin-button,.fluid-vol-wrap input.fluid-vol::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+  .fluid-vol-wrap .unit{font-size:9px;color:var(--muted);}
+  .fluid-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 6px 2px;}
+  .fluid-head .addrow-btn{margin-top:0;}
+  .fluid-head .legend-row{padding:0;border-top:none;gap:6px;}
+  .fluid-head .totals-line{margin:0 0 0 auto;}
+  .drug-lbl{padding-left:14px;padding-right:18px;}
+  .row-grip{position:absolute;left:1px;top:50%;transform:translateY(-50%);width:12px;text-align:center;color:#999;font-size:11px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2;}
+  .row-grip:hover{color:var(--accent);}
+  .tgrid.dragging{background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent);z-index:3;}
+  .tgrid.dragging .row-grip{cursor:grabbing;color:var(--accent);}
+  body.row-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none;}
+  .print-only{display:none;}
   .fluid-track{flex:1 1 auto;display:flex;align-items:center;}
   .fluid-track svg{display:block;cursor:crosshair;}
   #vitals-svg.drag-active{touch-action:none;}
@@ -131,7 +149,9 @@
   @media print{
     body{background:#fff;padding:0;}
     .toolbar, .addrow-btn, .plot-hint, .no-print, .print-hide, .hxrow, .technique-bar{display:none !important;}
-    #grid-drugs input::placeholder{color:transparent !important;}
+    #grid-drugs input::placeholder, #grid-fluids input::placeholder{color:transparent !important;}
+    .row-grip{display:none !important;}
+    .print-only{display:block !important;}
     #qr-sig{right:6mm;bottom:3mm;}
     .sheet.page1{min-height:284mm;}
     .sheet{border:none;margin:0;padding:6mm 6mm;box-shadow:none;page-break-after:always;}
@@ -229,6 +249,7 @@
       <div class="comp-list no-print" id="history-checks">
         <span class="chk"><input type="checkbox" data-tag="NBB"> Normal Booking Bloods</span>
         <span class="chk"><input type="checkbox" data-tag="RVD"> RVD</span>
+        <span class="chk"><input type="checkbox" data-tag="RPR + (Treated)"> RPR + (Treated)</span>
         <span class="chk"><input type="checkbox" data-tag="CHPT"> Chronic HPT</span>
         <span class="chk"><input type="checkbox" data-tag="PIH"> PIH</span>
         <span class="chk"><input type="checkbox" data-tag="EOPET"> EOPET</span>
@@ -497,18 +518,17 @@
       <option value="Rocuronium">
       <option value="Suxamethonium">
     </datalist>
-    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;padding:4px 6px 2px;">
-      <div class="box-title" style="margin:0;">
-        IV fluids
-        <button type="button" class="addrow-btn" onclick="addFluidTrackRow()">+ Add fluid line</button>
-      </div>
-      <div class="legend-row" id="fluid-mode-selector" style="padding:2px 0 0;border-top:none;">
-        <span style="font-size:10px;color:var(--muted);" class="no-print">Tap Start, Finish or Ongoing, then click a fluid's line (up to 3 runs per line; a repeat can only start after the previous run is finished):</span>
+    <div class="fluid-head">
+      <div class="box-title" style="margin:0;">IV fluids</div>
+      <button type="button" class="addrow-btn" onclick="addFluidTrackRow()">+ Add fluid line</button>
+      <div class="legend-row" id="fluid-mode-selector">
         <button type="button" class="legend-btn active" data-m="start"><span class="legend-sym" style="color:#1d5fd6;">○</span> Start</button>
         <button type="button" class="legend-btn" data-m="finish"><span class="legend-sym" style="color:#c0392b;">×</span> Finish</button>
         <button type="button" class="legend-btn" data-m="ongoing"><span class="legend-sym" style="color:#b3720a;">></span> Ongoing</button>
       </div>
+      <div class="totals-line">Total: <output id="fluids-total">0</output> mL</div>
     </div>
+    <div class="plot-hint no-print">Tap Start, Finish or Ongoing, then click a fluid's line (up to 3 runs per line; a repeat can only start after the previous run is finished). Right-click (or long-press) a mark to remove it.</div>
     <div id="grid-fluids"></div>
     <datalist id="fluid-options">
       <option value="PLL">
@@ -521,9 +541,6 @@
       <option value="FDP">
       <option value="MgSO4">
     </datalist>
-    <div class="row" style="padding:3px 6px;justify-content:right;">
-      <div class="totals-line" style="margin:0;">Total: <output id="fluids-total">0</output> mL</div>
-    </div>
     <div id="grid-time-2"></div>
     <div class="chartrow" style="padding-top: 5px;">
       <div class="monlist">
@@ -538,11 +555,13 @@
         <label class="chk"><input type="checkbox" id="pos-supine">Supine</label>
         <label class="chk"><input type="checkbox" id="pos-tiltwedge">Tilt/Wedge</label>
         <label class="chk"><input type="checkbox">Lithotomy</label>
-        <div class="section-label" style="margin-top:6px;">Labels</div>
-        <label class="chk"><span class="legend-sym">∨</span> SBP</label>
-        <label class="chk"><span class="legend-sym">×</span> MAP</label>
-        <label class="chk"><span class="legend-sym">∧</span> DBP</label>
-        <label class="chk"><span class="legend-sym">•</span> HR</label>
+        <div class="print-only">
+          <div class="section-label" style="margin-top:6px;">Labels</div>
+          <label class="chk"><span class="legend-sym">∨</span> SBP</label>
+          <label class="chk"><span class="legend-sym">×</span> MAP</label>
+          <label class="chk"><span class="legend-sym">∧</span> DBP</label>
+          <label class="chk"><span class="legend-sym">•</span> HR</label>
+        </div>
         <div class="legend-row no-print" id="chart-mode-selector">
           <span class="mode-label" title="Manual: click a column to plot the active parameter. Drag: press and drag across the chart to trace it continuously. Auto-cycle: each click plots, then auto-advances SBP → MAP → HR.">Charting mode:</span>
           <button type="button" class="legend-btn active" data-mode="manual">Manual click</button>
@@ -564,7 +583,7 @@
       <button type="button" class="legend-btn no-print" style="border-style:dashed;" onclick="clearActiveParam()">Clear active param</button>
     </div>
     <div class="plot-hint">Right-click (or long-press) anywhere in a column to clear that parameter's point there, wherever it sits on the chart. "Clear active param" wipes every plotted point for the parameter currently active.</div>
-    <div class="box-title" style="padding:4px 6px 0;">FiO₂ / Sats / EtCO₂ / Agent / P(AW) <span style="font-weight:400;color:var(--muted);font-size:9.5px;">— entered every 15 min (shaded columns)</span></div>
+    <div class="box-title" style="padding:4px 6px 0;">FiO₂ / Sats / Blood loss / EtCO₂ / Agent / P(AW) <span style="font-weight:400;color:var(--muted);font-size:9.5px;">— entered every 15 min (shaded columns)</span></div>
 
     <div id="grid-vitals-extra"></div>
   </div>
@@ -745,13 +764,8 @@ function buildTimeHeader(containerId, rowClass){
     cell.style.flex = '0 0 '+w+'px';
     const inp = document.createElement('input');
     inp.type = 'text';
+    inp.className = 'time-in';
     inp.value = start!==null ? minutesToClock(start + i*5) : '';
-    if(span<HEADER_GROUP){
-      // Final cell is narrower than a full time, so let its input spill
-      // symmetrically past the cell instead of clipping the text.
-      cell.style.overflow = 'visible';
-      inp.style.cssText = 'width:34px;margin-left:1px;position:relative;background:#f2f6f6;';
-    }
     cell.appendChild(inp);
     row.appendChild(cell);
   }
@@ -804,13 +818,53 @@ function removeTrackRow(row, containerId, trackArray){
   if(wasFirst && remaining.length) remaining[0].classList.add('first');
   if(wasLast && remaining.length) remaining[remaining.length-1].classList.add('last');
 }
+// Re-apply the first/last border classes after lines are added, removed or re-ordered.
+function reclassRows(container){
+  const rows = Array.from(container.children);
+  rows.forEach(r=>r.classList.remove('first','last'));
+  if(rows.length){ rows[0].classList.add('first'); rows[rows.length-1].classList.add('last'); }
+}
+// Drag a line up/down by its grip (pointer events: mouse, touch and pen). The row
+// swaps places with a neighbour once the pointer passes that neighbour's midpoint.
+// The neighbour is the element that moves, so the dragged row (and its grip) is
+// never detached from the DOM mid-drag.
+function attachRowReorder(grip, row, container){
+  grip.addEventListener('pointerdown', (e)=>{
+    if(e.button!==undefined && e.button!==0) return;
+    e.preventDefault();
+    row.classList.add('dragging');
+    document.body.classList.add('row-dragging');
+    const move = (ev)=>{
+      let prev, next, moved = false;
+      while((prev = row.previousElementSibling)){
+        const r = prev.getBoundingClientRect();
+        if(ev.clientY < r.top + r.height/2){ container.insertBefore(prev, row.nextElementSibling); moved = true; } else break;
+      }
+      while((next = row.nextElementSibling)){
+        const r = next.getBoundingClientRect();
+        if(ev.clientY > r.top + r.height/2){ container.insertBefore(next, row); moved = true; } else break;
+      }
+      if(moved) reclassRows(container);
+    };
+    const end = ()=>{
+      row.classList.remove('dragging');
+      document.body.classList.remove('row-dragging');
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.removeEventListener('pointercancel', end);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+  });
+}
 function buildDrugTrackRow(placeholder, opts={}){
   const container = document.getElementById('grid-drugs');
   const row = document.createElement('div');
   row.className = 'tgrid' + (opts.first?' first':'') + (opts.last?' last':'');
 
   const lbl = document.createElement('div');
-  lbl.className = 'lbl';
+  lbl.className = 'lbl drug-lbl';
   const nameInp = document.createElement('input');
   nameInp.type = 'text'; nameInp.placeholder = placeholder || 'Drug';
   nameInp.setAttribute('list', 'drug-options');
@@ -837,6 +891,13 @@ function buildDrugTrackRow(placeholder, opts={}){
   delBtn.style.left = '116px'; // sits inside the 136px label column, just left of the track
   delBtn.onclick = () => removeTrackRow(row, 'grid-drugs');
   row.appendChild(delBtn);
+
+  const grip = document.createElement('span');
+  grip.className = 'row-grip no-print';
+  grip.title = 'Drag to re-order this drug line';
+  grip.textContent = '\u22ee\u22ee';
+  attachRowReorder(grip, row, container);
+  row.appendChild(grip);
 
   container.appendChild(row);
 
@@ -930,6 +991,7 @@ document.querySelectorAll('#grid-vitals-extra .tgrid.first .cell input').forEach
   i.dataset.label = 'FiO₂'; i.dataset.min = '0.21'; i.dataset.max = '1.0';
 });
 buildRow('grid-vitals-extra', 'Sat %', {group:3});
+buildRow('grid-vitals-extra', 'Blood loss (mL)', {group:3});
 buildRow('grid-vitals-extra', 'EtCO₂', {gaOnly:true, group:3});
 buildRow('grid-vitals-extra', 'EtAA', {gaOnly:true, group:3, agentSelect:true});
 buildRow('grid-vitals-extra', 'P(AW)', {gaOnly:true, last:true, group:3});
@@ -965,8 +1027,14 @@ function buildFluidTrackRow(n, opts={}){
   nameInp.type = 'text'; nameInp.placeholder = 'Fluid '+n;
   nameInp.setAttribute('list', 'fluid-options');
   const volInp = document.createElement('input');
-  volInp.type = 'number'; volInp.step = 'any'; volInp.placeholder = 'Vol (mL)';
+  volInp.type = 'number'; volInp.step = 'any'; volInp.placeholder = 'Vol';
   volInp.className = 'fluid-vol';
+  const volWrap = document.createElement('div');
+  volWrap.className = 'fluid-vol-wrap';
+  const unit = document.createElement('span');
+  unit.className = 'unit'; unit.textContent = 'mL';
+  volWrap.appendChild(volInp);
+  volWrap.appendChild(unit);
   volInp.addEventListener('input', sumIVFluids);
   nameInp.addEventListener('change', ()=>{
     const key = nameInp.value.trim().toLowerCase();
@@ -976,7 +1044,7 @@ function buildFluidTrackRow(n, opts={}){
     }
   });
   lbl.appendChild(nameInp);
-  lbl.appendChild(volInp);
+  lbl.appendChild(volWrap);
   row.appendChild(lbl);
 
   const wrap = document.createElement('div');
