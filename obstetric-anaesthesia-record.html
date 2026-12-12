@@ -541,9 +541,9 @@
       <div class="box-title" style="margin:0;">IV fluids</div>
       <button type="button" class="addrow-btn" onclick="addFluidTrackRow()">+ Add fluid line</button>
       <div class="legend-row" id="fluid-mode-selector">
-        <button type="button" class="legend-btn active" data-m="start"><span class="legend-sym" style="color:#1d5fd6;">○</span> Start</button>
-        <button type="button" class="legend-btn" data-m="finish"><span class="legend-sym" style="color:#c0392b;">×</span> Finish</button>
-        <button type="button" class="legend-btn" data-m="ongoing"><span class="legend-sym" style="color:#b3720a;">></span> Ongoing</button>
+        <button type="button" class="legend-btn active" data-m="start"><span class="legend-sym" style="color:#1d5fd6;">○</span> Start<span class="kbd no-print">S</span></button>
+        <button type="button" class="legend-btn" data-m="finish"><span class="legend-sym" style="color:#c0392b;">×</span> Finish<span class="kbd no-print">F</span></button>
+        <button type="button" class="legend-btn" data-m="ongoing"><span class="legend-sym" style="color:#b3720a;">></span> Ongoing<span class="kbd no-print">O</span></button>
       </div>
       <div class="totals-line">Total: <output id="fluids-total">0</output> mL</div>
     </div>
@@ -583,9 +583,9 @@
         </div>
         <div class="legend-row no-print" id="chart-mode-selector">
           <span class="mode-label" title="Manual: click a column to plot the active parameter. Drag: press and drag across the chart to trace it continuously. Auto-cycle: each click plots, then auto-advances SBP → MAP → HR.">Charting mode:</span>
-          <button type="button" class="legend-btn active" data-mode="manual">Manual click</button>
-          <button type="button" class="legend-btn" data-mode="drag">Drag to chart</button>
-          <button type="button" class="legend-btn" data-mode="cycle">Auto-cycle</button>
+          <button type="button" class="legend-btn active" data-mode="manual">Manual click<span class="kbd">M</span></button>
+          <button type="button" class="legend-btn" data-mode="drag">Drag to chart<span class="kbd">D</span></button>
+          <button type="button" class="legend-btn" data-mode="cycle">Auto-cycle<span class="kbd">A</span></button>
         </div>
       </div>
       <div class="axis" id="axis-labels"></div>
@@ -594,14 +594,14 @@
       </div>
     </div>
     <div class="legend-row" id="param-selector">
-      <span style="font-size:10.5px;color:var(--muted);">Active parameter — tap to change (auto-advances in Auto-cycle mode):</span>
+      <span class="no-print" style="font-size:10.5px;color:var(--muted);">Active parameter — tap to change (auto-advances in Auto-cycle mode):</span>
       <button type="button" class="legend-btn active" data-p="SBP" title="Keyboard: 1"><span class="legend-sym">∨</span> SBP<span class="kbd no-print">1</span></button>
       <button type="button" class="legend-btn" data-p="MAP" title="Keyboard: 2"><span class="legend-sym">×</span> MAP<span class="kbd no-print">2</span></button>
       <button type="button" class="legend-btn" data-p="HR" title="Keyboard: 3"><span class="legend-sym">•</span> HR<span class="kbd no-print">3</span></button>
       <button type="button" class="legend-btn" data-p="DBP" title="Keyboard: 4"><span class="legend-sym">∧</span> DBP<span class="kbd no-print">4</span></button>
-      <button type="button" class="legend-btn no-print" style="border-style:dashed;" onclick="clearActiveParam()">Clear active param</button>
+      <button type="button" class="legend-btn no-print" style="border-style:dashed;" onclick="clearActiveParam()" title="Backspace/Delete removes just the latest point">Clear active param</button>
     </div>
-    <div class="plot-hint">Right-click (or long-press) anywhere in a column to clear that parameter's point there, wherever it sits on the chart. "Clear active param" wipes every plotted point for the parameter currently active.</div>
+    <div class="plot-hint">Right-click (or long-press) anywhere in a column to clear that parameter's point there, wherever it sits on the chart. "Clear active param" wipes every plotted point for the parameter currently active. Backspace/Delete removes its latest (right-most) point.</div>
     <div class="box-title" style="padding:4px 6px 0;">FiO₂ / Sats / Blood loss / EtCO₂ / Agent / P(AW) <span style="font-weight:400;color:var(--muted);font-size:9.5px;">— entered every 15 min (shaded columns)</span></div>
 
     <div id="grid-vitals-extra"></div>
@@ -1941,7 +1941,11 @@ document.getElementById('hx-anaemia').addEventListener('change', (e)=>{
 });
 
 // ================= Keyboard shortcuts for the vitals chart =================
-// 1 SBP, 2 MAP, 3 HR, 4 DBP — ignored while typing in a field.
+// 1 SBP, 2 MAP, 3 HR, 4 DBP; S/F/O fluid Start/Finish/Ongoing; M/D/A chart mode
+// Manual/Drag/Auto-cycle; Backspace/Delete clears the active parameter's latest
+// (right-most) point. All ignored while typing in a field.
+const FLUID_KEYS = {s:'start', f:'finish', o:'ongoing'};
+const MODE_KEYS = {m:'manual', d:'drag', a:'cycle'};
 const PARAM_KEYS = {'1':'SBP','2':'MAP','3':'HR','4':'DBP'};
 function isTypingTarget(el){
   if(!el) return false;
@@ -1961,7 +1965,25 @@ document.addEventListener('keydown', (e)=>{
   }
   if(isTypingTarget(e.target)) return;
   const p = PARAM_KEYS[e.key];
-  if(p){ e.preventDefault(); setActiveParam(p); }
+  if(p){ e.preventDefault(); setActiveParam(p); return; }
+  const k = e.key.toLowerCase();
+  if(FLUID_KEYS[k]){
+    e.preventDefault();
+    const btn = document.querySelector('#fluid-mode-selector .legend-btn[data-m="'+FLUID_KEYS[k]+'"]');
+    if(btn) btn.click();
+    return;
+  }
+  if(MODE_KEYS[k]){
+    e.preventDefault();
+    const btn = document.querySelector('#chart-mode-selector .legend-btn[data-mode="'+MODE_KEYS[k]+'"]');
+    if(btn) btn.click();
+    return;
+  }
+  if(e.key==='Backspace' || e.key==='Delete'){
+    e.preventDefault();
+    const pts = chartData[activeParam];
+    for(let c=COLS-1;c>=0;c--){ if(pts[c]!==null){ pts[c] = null; redrawChart(); break; } }
+  }
 });
 
 // ================= Pre-print verification =================
@@ -2045,8 +2067,7 @@ function collectPrintIssues(){
   const drugRows = Array.from(document.querySelectorAll('#grid-drugs .tgrid')).filter(r=>r._drug);
   ['Morphine','Bupivacaine'].forEach(name=>{
     const rows = drugRows.filter(r=>r._drug.nameInp.value.trim().toLowerCase()===name.toLowerCase());
-    if(!rows.length) add(D, name+' — no line on the timeline', $('grid-drugs'));
-    else if(!rows.some(r=>r._drug.points.length)) add(D, name+' — no dose charted', rows[0]);
+    if(rows.length && !rows.some(r=>r._drug.points.length)) add(D, name+' — no dose charted', rows[0]);
   });
 
   // --- Fluids
@@ -2067,15 +2088,13 @@ function collectPrintIssues(){
     }
   }
   Array.from(missing).sort((a,b)=>a-b).forEach(b=>{
-    const when = start!==null ? minutesToClock(start + b*15) : ('block '+(b+1));
-    add(V, 'Sats not charted for the '+when+' block (vitals are charted there)', satCells[b]);
+    const when = start!==null ? ('the '+minutesToClock(start + b*15)+' block') : ('15-min block '+(b+1));
+    add(V, 'Sats not charted for '+when+' (vitals are charted there)', satCells[b]);
   });
 
   // --- Blood loss
   const B = 'Blood loss';
   if(empty('blood-loss-field')) add(B, 'Total blood loss (mL)', $('blood-loss-field'));
-  const blCells = Array.from(document.querySelectorAll('#row-bloodloss .cell input'));
-  if(!blCells.some(i=>i.value.trim())) add(B, 'Blood loss row on the timeline is empty', blCells[0]);
 
   return sections;
 }
