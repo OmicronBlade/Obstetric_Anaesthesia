@@ -119,6 +119,22 @@
   .fluid-head .legend-row{padding:0;border-top:none;gap:6px;}
   .fluid-head .totals-line{margin:0 0 0 auto;}
   .drug-lbl{padding-left:14px;padding-right:18px;}
+  .fluid-lbl.has-grip{padding-left:14px;}
+  .kbd{display:inline-block;min-width:13px;padding:0 3px;margin-left:3px;border:1px solid #bbb;border-bottom-width:2px;border-radius:3px;font-size:9px;line-height:12px;color:var(--muted);background:#fff;font-weight:400;text-align:center;}
+  .bl-calc-print{grid-column:1/-1;font-size:10.5px;margin-top:2px;}
+  .pc-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:100;padding:40px 12px;overflow:auto;}
+  .pc-overlay[hidden]{display:none;}
+  .pc-modal{background:#fff;border-radius:5px;max-width:560px;width:100%;padding:14px 18px;box-shadow:0 6px 30px rgba(0,0,0,.3);font-size:12.5px;}
+  .pc-modal h3{margin:0 0 4px;font-size:15px;color:#c0392b;}
+  .pc-modal p{margin:0 0 8px;color:var(--muted);font-size:11.5px;}
+  .pc-modal .pc-sec{font-weight:600;margin:8px 0 2px;}
+  .pc-modal ul{margin:0;padding-left:18px;}
+  .pc-modal li{margin:2px 0;cursor:pointer;}
+  .pc-modal li:hover{color:var(--accent);text-decoration:underline;}
+  .pc-modal .pc-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;}
+  .pc-modal button{font-size:12px;padding:7px 14px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:3px;cursor:pointer;}
+  .pc-modal button.secondary{background:#fff;color:var(--accent);}
+  .pc-flash{outline:2px solid #c0392b !important;outline-offset:1px;}
   .row-grip{position:absolute;left:1px;top:50%;transform:translateY(-50%);width:12px;text-align:center;color:#999;font-size:11px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2;}
   .row-grip:hover{color:var(--accent);}
   .tgrid.dragging{background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent);z-index:3;}
@@ -164,7 +180,7 @@
 
 <div class="toolbar">
   <h1>Obstetric Anaesthetic Record — editable, printable template</h1>
-  <button onclick="window.print()">Print</button>
+  <button onclick="printWithChecks()" title="Runs the pre-print verification check, then prints (Ctrl/Cmd+P does the same)">Print</button>
   <button onclick="applySimpleCase()" title="Fills in the common defaults for a straightforward primary/elective spinal C/S">Simple CS</button>
   <button onclick="applyDrRosslee()" title="Fills anaesthetist details, removes Metoclopramide, adds Dexamethasone, Perfalgan, Morphine, PEP (Bolus) and Bupivacaine after Ondansetron, and sets PLL and PLL + 20 IU Oxytocin as the first two fluids">Dr Rosslee</button>
   <button class="secondary" onclick="resetForm()">Reset for next patient</button>
@@ -199,9 +215,9 @@
         </select>
         <input type="text" id="op-other" class="md conditional" placeholder="Specify">
       </div>
-      <div class="field"><label>Surgeon:</label><input type="text" class="md"></div>
+      <div class="field"><label>Surgeon:</label><input type="text" class="md" id="surgeon-name"></div>
       <div class="field"><label>Grade:</label>
-        <select class="sm">
+        <select class="sm" id="surgeon-grade">
           <option value=""></option>
           <option>COSMO</option>
           <option>MO</option>
@@ -222,7 +238,7 @@
     </div>
     <div>
       <div class="box-title">Details of anaesthetist</div>
-      <div class="field"><label>Name &amp; HPCSA no:</label><input type="text" class="lg" id="anaes-name"></div>
+      <div class="field"><label>Name &amp; HPCSA no:</label><input type="text" class="lg" id="anaes-name" placeholder="Name, MP 0000000"></div>
       <div class="row">
         <span class="chk"><input type="checkbox" name="anaes-grade">Intern</span>
         <span class="chk"><input type="checkbox" name="anaes-grade">Comm. Service MO</span>
@@ -255,15 +271,18 @@
         <span class="chk"><input type="checkbox" data-tag="EOPET"> EOPET</span>
         <span class="chk"><input type="checkbox" data-tag="LOPET"> LOPET</span>
         <span class="chk"><input type="checkbox" data-tag="T2DM"> T2DM</span>
-        <span class="chk"><input type="checkbox" data-tag="Prev C/S"> Prev C/S</span>
+        <span class="chk"><input type="checkbox" data-tag="Prev C/S x1" data-excl="prev-cs"> Prev C/S x1</span>
+        <span class="chk"><input type="checkbox" data-tag="Prev C/S x2" data-excl="prev-cs"> Prev C/S x2</span>
+        <span class="chk"><input type="checkbox" data-tag="Prev C/S x3" data-excl="prev-cs"> Prev C/S x3</span>
         <span class="chk"><input type="checkbox" data-tag="↑BMI"> ↑BMI</span>
-        <span class="chk"><input type="checkbox" data-tag="Anaemia"> Anaemia</span>
+        <span class="chk"><input type="checkbox" data-tag="Anaemia" id="hx-anaemia"> Anaemia</span>
       </div>
     </div>
     <div class="hxrow" style="margin-top:2px;">
       <span class="hxrow-label">Now:</span>
       <div class="comp-list no-print" id="now-checks">
         <span class="chk"><input type="checkbox" data-tag="Elective Repeat C/S"> Elective Repeat C/S</span>
+        <span class="chk"><input type="checkbox" data-tag="Previous C/S in Labour"> Previous C/S in Labour</span>
         <span class="chk"><input type="checkbox" data-tag="DVBAC"> DVBAC</span>
         <span class="chk"><input type="checkbox" data-tag="NRCTG"> Non-Reassuring CTG</span>
         <span class="chk"><input type="checkbox" data-tag="Path CTG"> Pathological CTG</span>
@@ -342,7 +361,7 @@
   <div class="box">
     <div class="box-title">Investigations</div>
     <div class="row">
-      <div class="field"><label>Hb</label><input type="number" step="0.1" class="sm" data-label="Hb" data-unit="g/dL" data-min="5" data-max="20"></div>
+      <div class="field"><label>Hb</label><input type="number" step="0.1" class="sm" id="hb-field" onchange="hbAnaemiaCheck()" data-label="Hb" data-unit="g/dL" data-min="5" data-max="20"></div>
       <div class="field"><label>Platelets</label><input type="number" class="sm" data-label="Platelets" data-unit="x10⁹/L" data-min="10" data-max="750"></div>
       <div class="field"><label>Time:</label><input type="time"></div>
       <div class="field"><label>Urea &amp; electrolytes:</label><input type="text" class="lg"></div>
@@ -576,10 +595,10 @@
     </div>
     <div class="legend-row" id="param-selector">
       <span style="font-size:10.5px;color:var(--muted);">Active parameter — tap to change (auto-advances in Auto-cycle mode):</span>
-      <button type="button" class="legend-btn active" data-p="SBP"><span class="legend-sym">∨</span> SBP</button>
-      <button type="button" class="legend-btn" data-p="MAP"><span class="legend-sym">×</span> MAP</button>
-      <button type="button" class="legend-btn" data-p="DBP"><span class="legend-sym">∧</span> DBP</button>
-      <button type="button" class="legend-btn" data-p="HR"><span class="legend-sym">•</span> HR</button>
+      <button type="button" class="legend-btn active" data-p="SBP" title="Keyboard: 1"><span class="legend-sym">∨</span> SBP<span class="kbd no-print">1</span></button>
+      <button type="button" class="legend-btn" data-p="MAP" title="Keyboard: 2"><span class="legend-sym">×</span> MAP<span class="kbd no-print">2</span></button>
+      <button type="button" class="legend-btn" data-p="HR" title="Keyboard: 3"><span class="legend-sym">•</span> HR<span class="kbd no-print">3</span></button>
+      <button type="button" class="legend-btn" data-p="DBP" title="Keyboard: 4"><span class="legend-sym">∧</span> DBP<span class="kbd no-print">4</span></button>
       <button type="button" class="legend-btn no-print" style="border-style:dashed;" onclick="clearActiveParam()">Clear active param</button>
     </div>
     <div class="plot-hint">Right-click (or long-press) anywhere in a column to clear that parameter's point there, wherever it sits on the chart. "Clear active param" wipes every plotted point for the parameter currently active.</div>
@@ -591,6 +610,7 @@
   <div class="box two-col">
     <div class="field"><label>Blood loss (mL):</label><input type="number" id="blood-loss-field" class="sm" data-label="Blood loss" data-unit="mL" data-gt="0"></div>
     <div class="field"><label>Urine output (mL):</label><input type="number" class="sm" data-label="Urine output" data-unit="mL" data-gt="0"></div>
+    <div class="print-only bl-calc-print" id="bl-calc-print"></div>
   </div>
 
   <div class="box no-print">
@@ -652,6 +672,18 @@
 
 </form>
 
+<div class="pc-overlay no-print" id="print-check" hidden>
+  <div class="pc-modal" role="dialog" aria-labelledby="pc-title">
+    <h3 id="pc-title">Check before printing</h3>
+    <p>These items look incomplete. Click an item to jump to it.</p>
+    <div id="print-check-list"></div>
+    <div class="pc-btns">
+      <button type="button" class="secondary" onclick="printAnyway()">Print anyway</button>
+      <button type="button" onclick="closePrintCheck()">Go back and fix</button>
+    </div>
+  </div>
+</div>
+
 <script src="qrcode.js"></script>
 <script src="snowflake.js"></script>
 <script>
@@ -688,6 +720,7 @@ function buildRow(containerId, label, opts={}){
   const container = document.getElementById(containerId);
   const row = document.createElement('div');
   row.className = 'tgrid' + (opts.first?' first':'') + (opts.last?' last':'') + (opts.header?' header':'') + (opts.gaOnly?' ga-only':'');
+  if(opts.rowId) row.id = opts.rowId;
   const lbl = document.createElement('div');
   lbl.className = 'lbl';
   if(opts.agentSelect){
@@ -902,6 +935,7 @@ function buildDrugTrackRow(placeholder, opts={}){
   container.appendChild(row);
 
   const points = []; // {col, dose}
+  row._drug = {nameInp, points};
   let firstDoseGiven = false;
   function colFromEvt(e){
     const rect = svg.getBoundingClientRect();
@@ -990,8 +1024,8 @@ buildRow('grid-vitals-extra', 'FiO₂', {first:true, group:3, roomAir:true});
 document.querySelectorAll('#grid-vitals-extra .tgrid.first .cell input').forEach(i=>{
   i.dataset.label = 'FiO₂'; i.dataset.min = '0.21'; i.dataset.max = '1.0';
 });
-buildRow('grid-vitals-extra', 'Sat %', {group:3});
-buildRow('grid-vitals-extra', 'Blood loss (mL)', {group:3});
+buildRow('grid-vitals-extra', 'Sat %', {group:3, rowId:'row-sats'});
+buildRow('grid-vitals-extra', 'Blood loss (mL)', {group:3, rowId:'row-bloodloss'});
 buildRow('grid-vitals-extra', 'EtCO₂', {gaOnly:true, group:3});
 buildRow('grid-vitals-extra', 'EtAA', {gaOnly:true, group:3, agentSelect:true});
 buildRow('grid-vitals-extra', 'P(AW)', {gaOnly:true, last:true, group:3});
@@ -1022,7 +1056,7 @@ function buildFluidTrackRow(n, opts={}){
   row.className = 'tgrid' + (opts.first?' first':'') + (opts.last?' last':'');
 
   const lbl = document.createElement('div');
-  lbl.className = 'lbl fluid-lbl';
+  lbl.className = 'lbl fluid-lbl has-grip';
   const nameInp = document.createElement('input');
   nameInp.type = 'text'; nameInp.placeholder = 'Fluid '+n;
   nameInp.setAttribute('list', 'fluid-options');
@@ -1065,6 +1099,13 @@ function buildFluidTrackRow(n, opts={}){
   delBtn.style.left = '116px'; // sits inside the 136px label column, just left of the track
   delBtn.onclick = () => { removeTrackRow(row, 'grid-fluids', fluidTracks); sumIVFluids(); };
   row.appendChild(delBtn);
+
+  const grip = document.createElement('span');
+  grip.className = 'row-grip no-print';
+  grip.title = 'Drag to re-order this fluid line';
+  grip.textContent = '\u22ee\u22ee';
+  attachRowReorder(grip, row, container);
+  row.appendChild(grip);
 
   container.appendChild(row);
 
@@ -1161,7 +1202,7 @@ function buildFluidTrackRow(n, opts={}){
     redraw();
   });
   redraw();
-  fluidTracks.push({row, state, redraw});
+  fluidTracks.push({row, state, redraw, nameInp});
 }
 
 document.querySelectorAll('#fluid-mode-selector .legend-btn[data-m]').forEach(btn=>{
@@ -1525,6 +1566,12 @@ function calcBloodLoss(){
   const netSwabWeight = Math.max(0, swabWeight - swabCount*40);
   const total = netSwabWeight * (bloodPct/100) + suction + bed;
   document.getElementById('bl-result').textContent = Math.round(total);
+  // One-line working for the printed record, only once the calculator has been used.
+  const used = ['bl-swab-weight','bl-swab-count','bl-blood-pct','bl-suction','bl-bed']
+    .some(id=>document.getElementById(id).value.trim()!=='');
+  document.getElementById('bl-calc-print').textContent = used
+    ? 'Blood loss calc: ('+swabWeight+' g \u2212 '+swabCount+' \u00d7 40 g) \u00d7 '+bloodPct+'% + '+suction+' mL suction + '+bed+' mL bed = '+Math.round(total)+' mL'
+    : '';
 }
 function copyBloodLoss(){
   const result = document.getElementById('bl-result').textContent;
@@ -1845,6 +1892,8 @@ function resetForm(){
   document.getElementById('out-id').textContent = '—';
   document.getElementById('out-ud').textContent = '—';
   document.getElementById('bl-result').textContent = '—';
+  document.getElementById('bl-calc-print').textContent = '';
+  anaemiaAutoTicked = false;
   document.getElementById('fluids-total').textContent = '0';
   document.getElementById('grid-fluids').innerHTML = '';
   fluidTracks.length = 0;
@@ -1859,6 +1908,208 @@ function resetForm(){
   document.querySelectorAll('#chart-mode-selector .legend-btn[data-mode]').forEach(b=>b.classList.toggle('active', b.dataset.mode==='manual'));
   setActiveParam('SBP');
   redrawChart();
+}
+
+
+// ================= Prev C/S x1 / x2 / x3: only one at a time =================
+// Runs on the checkbox itself (target phase), so the siblings are already
+// unticked before the History checklist's bubbling listener rebuilds the Hx line.
+document.querySelectorAll('input[data-excl]').forEach(cb=>{
+  cb.addEventListener('change', ()=>{
+    if(!cb.checked) return;
+    document.querySelectorAll('input[data-excl="'+cb.dataset.excl+'"]').forEach(o=>{ if(o!==cb) o.checked = false; });
+  });
+});
+
+// ================= Hb < 11.0 -> tick Anaemia =================
+// Ticks Anaemia when Hb is below 11.0. Only un-ticks it again (Hb corrected to
+// >= 11 or cleared) if this auto-check was what ticked it.
+let anaemiaAutoTicked = false;
+function hbAnaemiaCheck(){
+  const hb = parseFloat(document.getElementById('hb-field').value);
+  const cb = document.getElementById('hx-anaemia');
+  if(!isNaN(hb) && hb < 11.0){
+    if(!cb.checked){ checkAndFire(cb); anaemiaAutoTicked = true; }
+  } else if(anaemiaAutoTicked && cb.checked){
+    cb.checked = false;
+    cb.dispatchEvent(new Event('change', {bubbles:true}));
+    anaemiaAutoTicked = false;
+  }
+}
+document.getElementById('hx-anaemia').addEventListener('change', (e)=>{
+  if(e.isTrusted) anaemiaAutoTicked = false; // a manual click takes over
+});
+
+// ================= Keyboard shortcuts for the vitals chart =================
+// 1 SBP, 2 MAP, 3 HR, 4 DBP — ignored while typing in a field.
+const PARAM_KEYS = {'1':'SBP','2':'MAP','3':'HR','4':'DBP'};
+function isTypingTarget(el){
+  if(!el) return false;
+  const tag = el.tagName;
+  return tag==='INPUT' || tag==='TEXTAREA' || tag==='SELECT' || el.isContentEditable;
+}
+document.addEventListener('keydown', (e)=>{
+  if((e.ctrlKey||e.metaKey) && !e.altKey && (e.key==='p'||e.key==='P')){
+    e.preventDefault();
+    printWithChecks();
+    return;
+  }
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(!document.getElementById('print-check').hidden){
+    if(e.key==='Escape') closePrintCheck();
+    return;
+  }
+  if(isTypingTarget(e.target)) return;
+  const p = PARAM_KEYS[e.key];
+  if(p){ e.preventDefault(); setActiveParam(p); }
+});
+
+// ================= Pre-print verification =================
+// Running fluids (started, no finish/ongoing mark) are closed off as "ongoing"
+// at the current time + 15 min. Returns a list of lines that couldn't be done.
+function autoCloseRunningFluids(){
+  const problems = [];
+  const start = chartStartRounded();
+  const now = new Date();
+  let nowCol = null;
+  if(start!==null){
+    const target = now.getHours()*60 + now.getMinutes() + 15;
+    const diff = ((target - start) % 1440 + 1440) % 1440;
+    nowCol = Math.min(COLS-1, Math.round(diff/5));
+  }
+  fluidTracks.forEach(t=>{
+    let changed = false;
+    t.state.runs.forEach(r=>{
+      if(r.start!==null && r.end===null){
+        if(nowCol===null){ problems.push(t); return; }
+        r.end = Math.max(r.start, nowCol); r.endType = 'ongoing'; changed = true;
+      }
+    });
+    if(changed) t.redraw();
+  });
+  return problems;
+}
+
+function collectPrintIssues(){
+  const sections = [];
+  const add = (title, msg, el)=>{
+    let s = sections.find(x=>x.title===title);
+    if(!s){ s = {title, items:[]}; sections.push(s); }
+    s.items.push({msg, el});
+  };
+  const $ = id=>document.getElementById(id);
+  const empty = id=>!($(id).value||'').trim();
+  const radioSet = name=>!!document.querySelector('input[name="'+name+'"]:checked');
+  const firstRadio = name=>document.querySelector('input[name="'+name+'"]');
+
+  // --- Patient / surgeon / anaesthetist
+  const P = 'Patient, surgeon & anaesthetist';
+  if(empty('pt-name')) add(P, 'Patient name', $('pt-name'));
+  if(empty('pt-folder')) add(P, 'Folder number', $('pt-folder'));
+  if(empty('dob-field')) add(P, 'Date of birth', $('dob-field'));
+  if(empty('date-field')) add(P, 'Date', $('date-field'));
+  if(!$('op-select').value) add(P, 'Proposed operation', $('op-select'));
+  if(empty('surgeon-name')) add(P, 'Surgeon name', $('surgeon-name'));
+  if(!$('surgeon-grade').value) add(P, 'Surgeon grade', $('surgeon-grade'));
+  const anaes = ($('anaes-name').value||'').trim();
+  if(!anaes) add(P, 'Anaesthetist name & MP number', $('anaes-name'));
+  else if(!/\bMP\s*\d{7}\b/i.test(anaes)) add(P, 'Anaesthetist MP number missing or not 7 digits (e.g. MP 0123456)', $('anaes-name'));
+  if(!radioSet('anaes-grade')) add(P, 'Anaesthetist grade', firstRadio('anaes-grade'));
+
+  // --- Pre-op assessment
+  const A = 'Pre-op assessment';
+  const hx = ($('history-text').value||'').split('\n').filter(l=>l.trim() && !/^\d+yo Female\.$/.test(l.trim()));
+  if(!hx.length) add(A, 'History', $('history-text'));
+  if(empty('cvs-field')) add(A, 'General examination: CVS', $('cvs-field'));
+  if(empty('resp-field')) add(A, 'General examination: Resp', $('resp-field'));
+  if(!radioSet('mallampati')) add(A, 'Airway: Mallampati score', firstRadio('mallampati'));
+  if(!radioSet('teeth')) add(A, 'Airway: loose/awkward teeth', firstRadio('teeth'));
+  if(!radioSet('asa')) add(A, 'ASA rating', firstRadio('asa'));
+  if(empty('hb-field')) add(A, 'Hb', $('hb-field'));
+
+  // --- Spinal technique (spinal or CSE selected)
+  const spinalOn = ['spinal','cse'].some(t=>document.querySelector('.tbtn[data-t="'+t+'"]').classList.contains('active'));
+  if(spinalOn){
+    const S = 'Spinal technique';
+    if(empty('r-interspace')) add(S, 'Interspace', $('r-interspace'));
+    if(empty('r-attempts')) add(S, 'Number of attempts', $('r-attempts'));
+    if(!radioSet('r-position')) add(S, 'Position of patient', firstRadio('r-position'));
+    if(!radioSet('r-spinal-type')) add(S, 'Spinal needle type', firstRadio('r-spinal-type'));
+    if(empty('r-spinal-gauge')) add(S, 'Needle gauge', $('r-spinal-gauge'));
+    if(empty('r-spinal-length')) add(S, 'Needle length', $('r-spinal-length'));
+    if(empty('r-sensory-height')) add(S, 'Sensory height', $('r-sensory-height'));
+  }
+
+  // --- Drugs
+  const D = 'Drugs';
+  const drugRows = Array.from(document.querySelectorAll('#grid-drugs .tgrid')).filter(r=>r._drug);
+  ['Morphine','Bupivacaine'].forEach(name=>{
+    const rows = drugRows.filter(r=>r._drug.nameInp.value.trim().toLowerCase()===name.toLowerCase());
+    if(!rows.length) add(D, name+' — no line on the timeline', $('grid-drugs'));
+    else if(!rows.some(r=>r._drug.points.length)) add(D, name+' — no dose charted', rows[0]);
+  });
+
+  // --- Fluids
+  const F = 'IV fluids';
+  autoCloseRunningFluids().forEach(t=>{
+    add(F, (t.nameInp.value.trim()||'A fluid')+' is still running — set the First Vital time so it can be marked ongoing, or mark Finish/Ongoing', t.row);
+  });
+
+  // --- Vitals vs 15-min Sats blocks
+  const V = 'Vitals / Sats';
+  const satCells = Array.from(document.querySelectorAll('#row-sats .cell input'));
+  const start = chartStartRounded();
+  const missing = new Set();
+  for(let c=0;c<COLS;c++){
+    if(Object.keys(chartData).some(p=>chartData[p][c]!==null)){
+      const b = Math.floor(c/3);
+      if(satCells[b] && !satCells[b].value.trim()) missing.add(b);
+    }
+  }
+  Array.from(missing).sort((a,b)=>a-b).forEach(b=>{
+    const when = start!==null ? minutesToClock(start + b*15) : ('block '+(b+1));
+    add(V, 'Sats not charted for the '+when+' block (vitals are charted there)', satCells[b]);
+  });
+
+  // --- Blood loss
+  const B = 'Blood loss';
+  if(empty('blood-loss-field')) add(B, 'Total blood loss (mL)', $('blood-loss-field'));
+  const blCells = Array.from(document.querySelectorAll('#row-bloodloss .cell input'));
+  if(!blCells.some(i=>i.value.trim())) add(B, 'Blood loss row on the timeline is empty', blCells[0]);
+
+  return sections;
+}
+
+function printWithChecks(){
+  updateQR();
+  const sections = collectPrintIssues();
+  if(!sections.length){ window.print(); return; }
+  const list = document.getElementById('print-check-list');
+  list.innerHTML = '';
+  sections.forEach(s=>{
+    const h = document.createElement('div');
+    h.className = 'pc-sec'; h.textContent = s.title;
+    const ul = document.createElement('ul');
+    s.items.forEach(it=>{
+      const li = document.createElement('li');
+      li.textContent = it.msg;
+      li.onclick = ()=>{ closePrintCheck(); jumpTo(it.el); };
+      ul.appendChild(li);
+    });
+    list.appendChild(h); list.appendChild(ul);
+  });
+  document.getElementById('print-check').hidden = false;
+}
+function closePrintCheck(){ document.getElementById('print-check').hidden = true; }
+function printAnyway(){ closePrintCheck(); setTimeout(()=>window.print(), 50); }
+function jumpTo(el){
+  if(!el) return;
+  // Hidden checkboxes/radios: flash their visible wrapper instead.
+  const target = (el.type==='radio'||el.type==='checkbox') ? (el.closest('.field, .row, .box')||el) : el;
+  target.scrollIntoView({behavior:'smooth', block:'center'});
+  if(typeof el.focus==='function' && el.tagName!=='DIV') el.focus({preventScroll:true});
+  target.classList.add('pc-flash');
+  setTimeout(()=>target.classList.remove('pc-flash'), 2000);
 }
 
 redrawChart();
