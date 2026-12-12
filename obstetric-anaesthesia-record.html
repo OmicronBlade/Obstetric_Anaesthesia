@@ -497,8 +497,8 @@
     <div id="grid-drugs"></div>
     <datalist id="drug-options">
       <option value="Cefzol">
-      <option value="Oxytocin">
       <option value="Ondansetron">
+      <option value="Oxytocin">
       <option value="Perfalgan">
       <option value="Dexamethasone">
       <option value="Morphine">
@@ -782,8 +782,8 @@ const DRUG_H = 18;
 // line; every dose after that always asks fresh, since repeat doses vary.
 const DRUG_DEFAULTS = {
   'cefzol': '2 g',
-  'oxytocin': '2.5 IU',
   'ondansetron': '4 mg',
+  'oxytocin': '2.5 IU',
   'perfalgan': '1 g',
   'dexamethasone': '8 mg',
   'morphine': '10 mg IM',
@@ -972,8 +972,8 @@ function buildDrugTrackRow(placeholder, opts={}){
 function initDrugRows(){
   document.getElementById('grid-drugs').innerHTML = '';
   buildDrugTrackRow('Drug', {first:true, value:'Cefzol'});
-  buildDrugTrackRow('Drug', {value:'Oxytocin'});
   buildDrugTrackRow('Drug', {value:'Ondansetron'});
+  buildDrugTrackRow('Drug', {value:'Oxytocin'});
   buildDrugTrackRow('Drug');
   buildDrugTrackRow('Drug');
   buildDrugTrackRow('Drug', {last:true});
@@ -1654,7 +1654,7 @@ function applySimpleCase(){
 
 // ================= Dr Rosslee preset =================
 function applyDrRosslee(){
-  document.getElementById('anaes-name').value = 'M. Rosslee, MP ';
+  document.getElementById('anaes-name').value = 'M. Rosslee, MP 0898368';
   updateQR();
   document.getElementById('anaes-gp2').checked = true;
 
@@ -1668,7 +1668,7 @@ function applyDrRosslee(){
   const nameOf = r => r.querySelector('.lbl input').value.trim().toLowerCase();
   const wanted = ['Dexamethasone','Perfalgan','Morphine','PEP (Bolus)','Bupivacaine'];
   const have = new Set(Array.from(container.children).map(nameOf));
-  let anchor = Array.from(container.children).find(r=>nameOf(r)==='ondansetron');
+  let anchor = Array.from(container.children).find(r=>nameOf(r)==='oxytocin');
   if(!anchor) return;
   wanted.forEach(name=>{
     if(have.has(name.toLowerCase())) return;
