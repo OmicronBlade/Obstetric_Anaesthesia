@@ -91,8 +91,6 @@
   .hx-sub .chk{margin-right:0;}
   .hx-parent:has(> input:checked) > .hx-sub{display:inline-flex;}
   .hx-sub:has(.hx-ldl:checked) .hx-vl{display:none;}
-  .now-stage{display:inline-flex;align-items:center;gap:6px;margin-left:4px;padding:0 5px;border-left:2px solid var(--accent);}
-  .now-stage .chk{margin-right:0;}
   .hx-vl{display:inline-flex;align-items:center;gap:3px;}
   input.hx-subtext{width:72px;font-size:10.5px;}
   .calc-box{background:var(--accent-bg);border:1px solid var(--accent);padding:5px 7px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:11px;margin-top:5px;}
@@ -312,16 +310,13 @@
         </div>
       </div>
     </div>
-    <div class="hxrow" style="margin-top:2px;">
+    <div class="hxrow" style="margin-top:8px;">
       <span class="hxrow-label">Now:</span>
       <div class="comp-list hx-lines no-print" id="now-checks">
         <div class="hxline">
           <span class="chk"><input type="checkbox" data-tag="Elective Repeat C/S"> Elective Repeat C/S</span>
-          <span class="chk"><input type="checkbox" data-tag="Previous C/S in Labour" id="now-pcs-labour"> Previous C/S in Labour
-            <span class="now-stage">
-              <label class="chk"><input type="checkbox" data-stage="Latent" data-excl="labour-stage">Latent</label>
-              <label class="chk"><input type="checkbox" data-stage="Active" data-excl="labour-stage">Active</label>
-            </span>
+          <span class="chk hx-parent"><input type="checkbox" data-tag="Prev. C/S in Labour" id="now-pcs-labour"> Prev. C/S in Labour
+            <span class="hx-sub"><label class="chk"><input type="checkbox" id="now-active-phase">Active Phase</label></span>
           </span>
           <span class="chk"><input type="checkbox" data-tag="Breech"> Breech</span>
           <span class="chk"><input type="checkbox" data-tag="Multi-pregnancy"> Multi-Pregnancy</span>
@@ -1863,20 +1858,14 @@ document.querySelectorAll('#history-checks .hx-parent > input[type=checkbox]').f
 });
 wireSameLineChecklist('history-checks', 'history-text', '', 'Hx:', undefined, hxTag);
 wireSameLineChecklist('prev-anaes-checks', 'prev-anaes-text', '');
-// Previous C/S in Labour: Latent / Active (one at a time). Ticking a stage also
-// ticks the parent; unticking the parent clears the stage.
+// Prev. C/S in Labour: "Active Phase" pops up once it is ticked; unticking
+// the parent clears it.
 const nowPcsLabour = document.getElementById('now-pcs-labour');
-document.querySelectorAll('#now-checks input[data-stage]').forEach(st=>{
-  st.addEventListener('change', ()=>{ if(st.checked) nowPcsLabour.checked = true; });
-});
 nowPcsLabour.addEventListener('change', ()=>{
-  if(!nowPcsLabour.checked) document.querySelectorAll('#now-checks input[data-stage]').forEach(st=> st.checked = false);
+  if(!nowPcsLabour.checked) document.getElementById('now-active-phase').checked = false;
 });
 function nowTag(cb){
-  if(cb===nowPcsLabour){
-    const st = document.querySelector('#now-checks input[data-stage]:checked');
-    return st ? 'Previous C/S in Labour ('+st.dataset.stage+')' : cb.dataset.tag;
-  }
+  if(cb===nowPcsLabour && document.getElementById('now-active-phase').checked) return 'Prev. C/S in Labour (Active Phase)';
   return cb.dataset.tag;
 }
 wireSameLineChecklist('now-checks', 'history-text', '', 'Now:', 'history-checks', nowTag);
