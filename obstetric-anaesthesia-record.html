@@ -84,6 +84,14 @@
   .hxrow{display:flex;align-items:flex-start;gap:4px;}
   .hxrow-label{font-size:10px;color:var(--muted);flex:0 0 28px;line-height:16px;padding-top:1px;}
   .hxrow .comp-list{margin-bottom:0;}
+  .comp-list.hx-lines{flex-direction:column;flex-wrap:nowrap;gap:2px;}
+  .hxline{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;}
+  .hx-sub{display:none;align-items:center;gap:6px;margin-left:4px;padding:0 5px;border-left:2px solid var(--accent);}
+  .hx-sub .chk{margin-right:0;}
+  .hx-parent:has(> input:checked) > .hx-sub{display:inline-flex;}
+  .hx-sub:has(.hx-ldl:checked) .hx-vl{display:none;}
+  .hx-vl{display:inline-flex;align-items:center;gap:3px;}
+  input.hx-subtext{width:72px;font-size:10.5px;}
   .calc-box{background:var(--accent-bg);border:1px solid var(--accent);padding:5px 7px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:11px;margin-top:5px;}
   .bmi-line{display:inline-block;font-size:11.5px;color:var(--muted);margin-left:10px;white-space:nowrap;vertical-align:middle;}
   .bmi-line[hidden]{display:none !important;}
@@ -269,36 +277,61 @@
     <div class="box-title" style="margin-bottom:3px;">History:</div>
     <div class="hxrow">
       <span class="hxrow-label">Hx:</span>
-      <div class="comp-list no-print" id="history-checks">
-        <span class="chk"><input type="checkbox" data-tag="NBB"> Normal Booking Bloods</span>
-        <span class="chk"><input type="checkbox" data-tag="RVD"> RVD</span>
-        <span class="chk"><input type="checkbox" data-tag="RPR + (Treated)"> RPR + (Treated)</span>
-        <span class="chk"><input type="checkbox" data-tag="CHPT"> Chronic HPT</span>
-        <span class="chk"><input type="checkbox" data-tag="PIH"> PIH</span>
-        <span class="chk"><input type="checkbox" data-tag="EOPET"> EOPET</span>
-        <span class="chk"><input type="checkbox" data-tag="LOPET"> LOPET</span>
-        <span class="chk"><input type="checkbox" data-tag="T2DM"> T2DM</span>
-        <span class="chk"><input type="checkbox" data-tag="Prev C/S x1" data-excl="prev-cs"> Prev C/S x1</span>
-        <span class="chk"><input type="checkbox" data-tag="Prev C/S x2" data-excl="prev-cs"> Prev C/S x2</span>
-        <span class="chk"><input type="checkbox" data-tag="Prev C/S x3" data-excl="prev-cs"> Prev C/S x3</span>
-        <span class="chk"><input type="checkbox" data-tag="↑BMI"> ↑BMI</span>
-        <span class="chk"><input type="checkbox" data-tag="Anaemia" id="hx-anaemia"> Anaemia</span>
+      <div class="comp-list hx-lines no-print" id="history-checks">
+        <div class="hxline">
+          <span class="chk"><input type="checkbox" data-tag="NBB"> Normal Booking Bloods</span>
+          <span class="chk hx-parent"><input type="checkbox" data-tag="RVD" id="hx-rvd"> RVD
+            <span class="hx-sub"><label class="chk"><input type="checkbox" id="hx-rvd-ldl" class="hx-ldl">LDL</label><span class="hx-vl">VL <input type="text" id="hx-rvd-vl" class="hx-subtext" placeholder="copies/mL"></span></span>
+          </span>
+          <span class="chk hx-parent"><input type="checkbox" data-tag="RPR +" id="hx-rpr"> RPR
+            <span class="hx-sub"><label class="chk"><input type="checkbox" id="hx-rpr-treated">Treated</label></span>
+          </span>
+        </div>
+        <div class="hxline">
+          <span class="chk"><input type="checkbox" data-tag="CHPT"> Chronic HPT</span>
+          <span class="chk"><input type="checkbox" data-tag="PIH"> PIH</span>
+          <span class="chk"><input type="checkbox" data-tag="EOPET"> EOPET</span>
+          <span class="chk"><input type="checkbox" data-tag="LOPET"> LOPET</span>
+          <span class="chk"><input type="checkbox" data-tag="T2DM"> T2DM</span>
+        </div>
+        <div class="hxline">
+          <span class="chk hx-parent"><input type="checkbox" data-tag="Prev C/S" id="hx-prevcs"> Previous C/S
+            <span class="hx-sub">
+              <label class="chk"><input type="checkbox" data-n="x1" data-excl="prev-cs">1</label>
+              <label class="chk"><input type="checkbox" data-n="x2" data-excl="prev-cs">2</label>
+              <label class="chk"><input type="checkbox" data-n="x≥3" data-excl="prev-cs">≥3</label>
+            </span>
+          </span>
+          <span class="chk hx-parent"><input type="checkbox" data-tag="↑BMI" id="hx-bmi"> Increased BMI
+            <span class="hx-sub">BMI <input type="text" id="hx-bmi-val" class="hx-subtext" style="width:44px;"></span>
+          </span>
+          <span class="chk"><input type="checkbox" data-tag="Anaemia" id="hx-anaemia"> Anaemia</span>
+        </div>
       </div>
     </div>
     <div class="hxrow" style="margin-top:2px;">
       <span class="hxrow-label">Now:</span>
-      <div class="comp-list no-print" id="now-checks">
-        <span class="chk"><input type="checkbox" data-tag="Elective Repeat C/S"> Elective Repeat C/S</span>
-        <span class="chk"><input type="checkbox" data-tag="Previous C/S in Labour"> Previous C/S in Labour</span>
-        <span class="chk"><input type="checkbox" data-tag="DVBAC"> DVBAC</span>
-        <span class="chk"><input type="checkbox" data-tag="NRCTG"> Non-Reassuring CTG</span>
-        <span class="chk"><input type="checkbox" data-tag="Path CTG"> Pathological CTG</span>
-        <span class="chk"><input type="checkbox" data-tag="FTP"> Failure to Progress</span>
-        <span class="chk"><input type="checkbox" data-tag="Failed IOL"> Failed Induction of Labour</span>
-        <span class="chk"><input type="checkbox" data-tag="Eclampsia"> Eclampsia</span>
-        <span class="chk"><input type="checkbox" data-tag="Breech"> Breech</span>
-        <span class="chk"><input type="checkbox" data-tag="Multi-pregnancy"> Multi-Pregnancy</span>
-        <span class="chk"><input type="checkbox" data-tag="APH"> APH</span>
+      <div class="comp-list hx-lines no-print" id="now-checks">
+        <div class="hxline">
+          <span class="chk"><input type="checkbox" data-tag="Elective Repeat C/S"> Elective Repeat C/S</span>
+          <span class="chk"><input type="checkbox" data-tag="Previous C/S in Labour"> Previous C/S in Labour</span>
+        </div>
+        <div class="hxline">
+          <span class="chk"><input type="checkbox" data-tag="NRCTG"> Non-Reassuring CTG</span>
+          <span class="chk"><input type="checkbox" data-tag="Path CTG"> Pathological CTG</span>
+          <span class="chk"><input type="checkbox" data-tag="FTP"> Failure to Progress</span>
+          <span class="chk"><input type="checkbox" data-tag="Failed IOL"> Failed Induction of Labour</span>
+          <span class="chk"><input type="checkbox" data-tag="Eclampsia"> Eclampsia</span>
+        </div>
+        <div class="hxline">
+          <span class="chk"><input type="checkbox" data-tag="Breech"> Breech</span>
+          <span class="chk"><input type="checkbox" data-tag="Multi-pregnancy"> Multi-Pregnancy</span>
+          <span class="chk"><input type="checkbox" data-tag="APH/Abruptio"> APH/Abruptio</span>
+        </div>
+        <div class="hxline">
+          <span class="chk"><input type="checkbox" data-tag="Perineal Tear Repair"> Perineal Tear Repair</span>
+          <span class="chk"><input type="checkbox" data-tag="Uterine Evacuation"> Uterine Evacuation</span>
+        </div>
       </div>
     </div>
     <textarea id="history-text" rows="3" class="xl"></textarea>
@@ -349,7 +382,7 @@
         <span class="chk"><input type="radio" name="teeth" id="teeth-no">No</span>
       </div>
       <span class="chk"><input type="checkbox" id="airway-332">3:3:2</span>
-      <span class="chk"><input type="checkbox">BMI ≥ 30</span>
+      <span class="chk"><input type="checkbox" id="airway-bmi30">BMI ≥ 30</span>
       <div class="field"><label>Neck:</label>
         <span class="chk"><input type="checkbox" id="airway-from">FROM</span>
         <span class="chk"><input type="checkbox" id="airway-fon">FON Access Assessed</span>
@@ -1758,12 +1791,12 @@ wireChecklist('comp-list', 'remarks');
 // must always insert directly below when both are present — keeps e.g. Now:
 // pinned under Hx: no matter which one gets ticked first.
 const sameLineState = {};
-function wireSameLineChecklist(containerId, targetId, prefix, lineLabel, insertAfterKey){
+function wireSameLineChecklist(containerId, targetId, prefix, lineLabel, insertAfterKey, tagFn){
   const container = document.getElementById(containerId);
   const box = document.getElementById(targetId);
   function rebuild(){
-    const tags = Array.from(container.querySelectorAll('input[type=checkbox]:checked'))
-                       .map(cb => lineLabel ? cb.dataset.tag : (prefix + cb.dataset.tag));
+    const tags = Array.from(container.querySelectorAll('input[type=checkbox][data-tag]:checked'))
+                       .map(cb => { const t = tagFn ? tagFn(cb) : cb.dataset.tag; return lineLabel ? t : (prefix + t); });
     const newLine = tags.length ? (lineLabel ? (lineLabel + ' ' + tags.join(', ')) : tags.join(', ')) : '';
     let lines = box.value.split('\n');
     const prevLine = sameLineState[containerId];
@@ -1788,23 +1821,69 @@ function wireSameLineChecklist(containerId, targetId, prefix, lineLabel, insertA
     box.value = lines.join('\n');
   }
   container.addEventListener('change', (e)=>{ if(e.target.type==='checkbox') rebuild(); });
+  if(tagFn) container.addEventListener('input', (e)=>{ if(e.target.type==='text') rebuild(); });
 }
-wireSameLineChecklist('history-checks', 'history-text', '', 'Hx:');
+// Hx items with pop-up detail (RVD: LDL / VL, RPR: Treated, Previous C/S: 1/2/≥3,
+// Increased BMI: value) fold that detail into their tag on the Hx line.
+function hxTag(cb){
+  const v = id => (document.getElementById(id).value||'').trim();
+  const on = id => document.getElementById(id).checked;
+  switch(cb.id){
+    case 'hx-rvd':
+      if(on('hx-rvd-ldl')) return 'RVD (LDL)';
+      return v('hx-rvd-vl') ? 'RVD (VL '+v('hx-rvd-vl')+')' : 'RVD';
+    case 'hx-rpr': return on('hx-rpr-treated') ? 'RPR + (Treated)' : 'RPR +';
+    case 'hx-prevcs': {
+      const n = cb.parentElement.querySelector('input[data-n]:checked');
+      return n ? 'Prev C/S '+n.dataset.n : 'Prev C/S';
+    }
+    case 'hx-bmi': return v('hx-bmi-val') ? '↑BMI ('+v('hx-bmi-val')+')' : '↑BMI';
+  }
+  return cb.dataset.tag;
+}
+// Unticking a parent clears its pop-up detail so stale values don't come back.
+// Ticking Increased BMI pre-fills the calculated BMI when one is available.
+document.querySelectorAll('#history-checks .hx-parent > input[type=checkbox]').forEach(cb=>{
+  cb.addEventListener('change', ()=>{
+    const sub = cb.parentElement.querySelector('.hx-sub');
+    if(!cb.checked){
+      sub.querySelectorAll('input').forEach(i=>{ if(i.type==='checkbox') i.checked = false; else i.value = ''; });
+    } else if(cb.id==='hx-bmi'){
+      const calc = document.getElementById('bmi-out').textContent;
+      const val = document.getElementById('hx-bmi-val');
+      if(calc && !val.value) val.value = calc;
+    }
+  });
+});
+wireSameLineChecklist('history-checks', 'history-text', '', 'Hx:', undefined, hxTag);
 wireSameLineChecklist('prev-anaes-checks', 'prev-anaes-text', '');
 wireSameLineChecklist('now-checks', 'history-text', '', 'Now:', 'history-checks');
 
 // ================= BMI (General examination) =================
-// Shown under Sats only when both a valid height (m) and mass (kg) are entered.
+// Shown on the CVS/Resp line only when both a valid height (m) and mass (kg) are entered.
 // Height typed in cm (e.g. 165) is accepted too.
 function updateBMI(){
   let h = parseFloat(document.getElementById('ge-height').value);
   const m = parseFloat(document.getElementById('ge-mass').value);
   const line = document.getElementById('bmi-line');
   if(h>3) h = h/100;
-  if(!(h>0.5 && h<3 && m>0)){ line.hidden = true; document.getElementById('bmi-out').textContent = ''; return; }
-  document.getElementById('bmi-out').textContent = (m/(h*h)).toFixed(1);
+  const bmiCb = document.getElementById('airway-bmi30');
+  if(!(h>0.5 && h<3 && m>0)){
+    line.hidden = true; document.getElementById('bmi-out').textContent = '';
+    if(bmiAutoTicked){ bmiCb.checked = false; bmiAutoTicked = false; }
+    return;
+  }
+  const bmi = m/(h*h);
+  document.getElementById('bmi-out').textContent = bmi.toFixed(1);
   line.hidden = false;
+  // BMI >= 30 ticks the Airway "BMI ≥ 30" box; it is only un-ticked again if
+  // this auto-check ticked it (a manual tick is left alone).
+  if(bmi>=30){
+    if(!bmiCb.checked){ bmiCb.checked = true; bmiAutoTicked = true; }
+  } else if(bmiAutoTicked){ bmiCb.checked = false; bmiAutoTicked = false; }
 }
+var bmiAutoTicked = false;
+document.getElementById('airway-bmi30').addEventListener('change', ()=>{ bmiAutoTicked = false; });
 
 // "Other" proposed operation
 function toggleOpOther(){
