@@ -85,6 +85,10 @@
   .hxrow-label{font-size:10px;color:var(--muted);flex:0 0 28px;line-height:16px;padding-top:1px;}
   .hxrow .comp-list{margin-bottom:0;}
   .calc-box{background:var(--accent-bg);border:1px solid var(--accent);padding:5px 7px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:11px;margin-top:5px;}
+  .sats-bmi{display:inline-flex;flex-direction:column;align-items:flex-start;}
+  .bmi-line{font-size:11px;color:var(--muted);padding-left:2px;}
+  .bmi-line[hidden]{display:none !important;}
+  .bmi-line output{font-weight:700;color:var(--ink);}
   .calc-box output{font-weight:700;color:var(--accent);}
   .addrow-btn{font-size:10.5px;padding:3px 9px;margin-top:4px;border:1px dashed var(--accent);background:#fff;color:var(--accent);border-radius:3px;cursor:pointer;}
   .tgrid .row-del{position:absolute;top:50%;transform:translateY(-50%);width:15px;height:15px;line-height:13px;border:1px solid #ccc;border-radius:50%;background:#fff;color:#c0392b;font-size:11px;cursor:pointer;padding:0;text-align:center;}
@@ -157,6 +161,13 @@
   .legend-btn{display:flex;align-items:center;gap:4px;border:1px solid #999;background:#fff;padding:3px 8px;border-radius:12px;cursor:pointer;font-size:11px;}
   .legend-btn.active{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600;}
   .legend-sym{font-size:13px;}
+  .vitals-comments{font-size:10.5px;padding:3px 6px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 14px;}
+  .vitals-comments[hidden]{display:none !important;}
+  .vitals-comments .vc-title{font-weight:600;}
+  .vitals-comments .vc-item{cursor:pointer;}
+  .vitals-comments .vc-num{display:inline-block;min-width:13px;height:13px;line-height:11px;border:1px solid var(--accent);border-radius:50%;text-align:center;font-size:8.5px;font-weight:700;color:var(--accent);margin-right:3px;}
+  .vitals-comments .vc-time{color:var(--muted);margin-right:3px;font-variant-numeric:tabular-nums;}
+  #vitals-svg.comment-mode{cursor:copy;}
   .plot-hint{font-size:9.5px;color:var(--accent);padding:0 6px 4px;}
   #chart-mode-selector{flex-direction:column;align-items:flex-start;gap:2px;padding:3px 0 0;border-top:none;}
   #chart-mode-selector .mode-label{cursor:help;border-bottom:1px dotted var(--muted);font-size:10.5px;color:var(--muted);}
@@ -207,9 +218,12 @@
           <option value=""></option>
           <option>C/S</option>
           <option>C/S + BTL</option>
+          <option>C/S + IUCD</option>
           <option>Post Partum Sterilisation</option>
           <option>Evacuation of Uterus</option>
           <option>Perineal Tear Repair</option>
+          <option>Perineal Tear</option>
+          <option>Obstetric Evac</option>
           <option>EUA</option>
           <option>Other</option>
         </select>
@@ -314,11 +328,14 @@
   <div class="box">
     <div class="row">
       <div class="box-title">General examination</div>
-      <div class="field"><label>Height (m)</label><input type="number" step="0.01" class="sm" data-label="Height" data-unit="m" data-min="1.3" data-max="2.2"></div>
-      <div class="field"><label>Mass (kg)</label><input type="number" step="0.1" class="sm" data-label="Mass" data-unit="kg" data-min="30" data-max="250"></div>
+      <div class="field"><label>Height (m)</label><input type="number" step="0.01" class="sm" id="ge-height" oninput="updateBMI()" data-label="Height" data-unit="m" data-min="1.3" data-max="2.2"></div>
+      <div class="field"><label>Mass (kg)</label><input type="number" step="0.1" class="sm" id="ge-mass" oninput="updateBMI()" data-label="Mass" data-unit="kg" data-min="30" data-max="250"></div>
       <div class="field"><label>BP</label><input type="text" class="sm" placeholder="       /"></div>
       <div class="field"><label>Pulse</label><input type="number" class="sm" data-label="Pulse" data-unit="bpm" data-min="40" data-max="180"></div>
-      <div class="field"><label>O₂ Sats (%)</label><input type="number" class="sm"></div>
+      <div class="sats-bmi">
+        <div class="field"><label>O₂ Sats (%)</label><input type="number" class="sm"></div>
+        <div class="bmi-line" id="bmi-line" hidden>BMI: <output id="bmi-out"></output> kg/m²</div>
+      </div>
     </div>
     <div class="field"><label>CVS:</label><input type="text" id="cvs-field" class="lg"><button type="button" class="quickfill no-print" onclick="quickFill('cvs-field','S1, S2, No murmurs, No failure')">Normal</button></div>
     <div class="field"><label>Resp:</label><input type="text" id="resp-field" class="lg"><button type="button" class="quickfill no-print" onclick="quickFill('resp-field','AEB, Clear, No distress')">Normal</button></div>
@@ -586,6 +603,8 @@
           <button type="button" class="legend-btn active" data-mode="manual">Manual click<span class="kbd">M</span></button>
           <button type="button" class="legend-btn" data-mode="drag">Drag to chart<span class="kbd">D</span></button>
           <button type="button" class="legend-btn" data-mode="cycle">Auto-cycle<span class="kbd">A</span></button>
+          <button type="button" class="legend-btn" data-mode="comment" title="Click the chart to pin a numbered comment there; click a pin to edit it, right-click a pin to delete it">Add comment<span class="kbd">C</span></button>
+          <button type="button" class="legend-btn active" id="values-toggle" title="Show the value and time under the cursor while charting" style="margin-top:3px;">Show values<span class="kbd">N</span></button>
         </div>
       </div>
       <div class="axis" id="axis-labels"></div>
@@ -601,6 +620,7 @@
       <button type="button" class="legend-btn" data-p="DBP" title="Keyboard: 4"><span class="legend-sym">∧</span> DBP<span class="kbd no-print">4</span></button>
       <button type="button" class="legend-btn no-print" style="border-style:dashed;" onclick="clearActiveParam()" title="Backspace/Delete removes just the latest point">Clear active param</button>
     </div>
+    <div class="vitals-comments" id="vitals-comments" hidden></div>
     <div class="plot-hint">Right-click (or long-press) anywhere in a column to clear that parameter's point there, wherever it sits on the chart. "Clear active param" wipes every plotted point for the parameter currently active. Backspace/Delete removes its latest (right-most) point.</div>
     <div class="box-title" style="padding:4px 6px 0;">FiO₂ / Sats / Blood loss / EtCO₂ / Agent / P(AW) <span style="font-weight:400;color:var(--muted);font-size:9.5px;">— entered every 15 min (shaded columns)</span></div>
 
@@ -807,6 +827,7 @@ function buildTimeHeader(containerId, rowClass){
 function rebuildTimeline(){
   buildTimeHeader('grid-time', 'first header');
   buildTimeHeader('grid-time-2', 'first last header');
+  if(typeof renderCommentList==='function') renderCommentList();
 }
 
 // ================= Drugs: click a line, type the dose (like fluids, but points not intervals) =================
@@ -944,12 +965,13 @@ function buildDrugTrackRow(placeholder, opts={}){
   }
   function redraw(){
     svg.innerHTML = '';
-    for(let c=0;c<=COLS;c+=3){
+    for(let c=0;c<=COLS;c++){
       const x = c*COLW;
+      const q15 = c%3===0;
       const gl = document.createElementNS(svgNS,'line');
       gl.setAttribute('x1',x); gl.setAttribute('x2',x);
       gl.setAttribute('y1',1); gl.setAttribute('y2',DRUG_H-1);
-      gl.setAttribute('stroke','#eee'); gl.setAttribute('stroke-width',1);
+      gl.setAttribute('stroke', q15 ? '#e2e2e2' : '#f1f1f1'); gl.setAttribute('stroke-width', q15 ? 1 : 0.6);
       svg.appendChild(gl);
     }
     points.forEach(pt=>{
@@ -1129,12 +1151,13 @@ function buildFluidTrackRow(n, opts={}){
   }
   function redraw(){
     svg.innerHTML = '';
-    for(let c=0;c<=COLS;c+=3){
+    for(let c=0;c<=COLS;c++){
       const x = c*COLW;
+      const q15 = c%3===0;
       const gl = document.createElementNS(svgNS,'line');
       gl.setAttribute('x1',x); gl.setAttribute('x2',x);
       gl.setAttribute('y1',2); gl.setAttribute('y2',FL_H-2);
-      gl.setAttribute('stroke','#eee'); gl.setAttribute('stroke-width',1);
+      gl.setAttribute('stroke', q15 ? '#e2e2e2' : '#f1f1f1'); gl.setAttribute('stroke-width', q15 ? 1 : 0.6);
       svg.appendChild(gl);
     }
     const midY = FL_H/2;
@@ -1303,6 +1326,7 @@ document.querySelectorAll('#chart-mode-selector .legend-btn[data-mode]').forEach
     btn.classList.add('active');
     chartMode = btn.dataset.mode;
     svg.classList.toggle('drag-active', chartMode==='drag');
+    svg.classList.toggle('comment-mode', chartMode==='comment');
     isDragging = false; dragLastCol = null;
     if(chartMode==='cycle') setActiveParam('SBP'); // start each cycle run from the top
   });
@@ -1383,6 +1407,7 @@ function svgPoint(evt){
 
 svg.addEventListener('click', (evt)=>{
   if(chartMode==='drag') return; // drag mode plots via pointerdown/pointermove instead
+  if(chartMode==='comment'){ commentClick(evt); return; }
   const {x,y} = svgPoint(evt);
   const col = chartCol(x);
   const val = Math.min(220, Math.max(40, yToValue(y)));
@@ -1392,6 +1417,11 @@ svg.addEventListener('click', (evt)=>{
 });
 svg.addEventListener('contextmenu', (evt)=>{
   evt.preventDefault();
+  if(chartMode==='comment'){
+    const i = commentAt(svgPoint(evt));
+    if(i>=0 && confirm('Delete comment '+(i+1)+'?')){ chartComments.splice(i,1); redrawComments(); }
+    return;
+  }
   const {x} = svgPoint(evt);
   const col = chartCol(x);
   chartData[activeParam][col] = null;
@@ -1443,6 +1473,141 @@ svg.addEventListener('pointermove', (evt)=>{
 function endDrag(){ isDragging = false; dragLastCol = null; }
 svg.addEventListener('pointerup', endDrag);
 svg.addEventListener('pointercancel', endDrag);
+
+// ---- Comments pinned to the chart: numbered pins at the clicked spot (snapped
+// to the column's gridline), listed with their clock time under the chart.
+// Numbers follow time order, so the printed list reads chronologically.
+var chartComments = []; // {col, y, text}
+const commentGroup = document.createElementNS(nsSvg,'g');
+svg.appendChild(commentGroup);
+function colTime(col){
+  const start = chartStartRounded();
+  return start===null ? '' : minutesToClock(start + col*5);
+}
+function sortComments(){ chartComments.sort((a,b)=> a.col-b.col || a.y-b.y); }
+function commentAt(pt){
+  let best=-1, bd=Infinity;
+  chartComments.forEach((c,i)=>{
+    const d = Math.hypot(c.col*COLW - pt.x, c.y - pt.y);
+    if(d<bd){ bd=d; best=i; }
+  });
+  return bd<=9 ? best : -1;
+}
+function editComment(i){
+  const c = chartComments[i];
+  const t = prompt('Comment '+(i+1)+(colTime(c.col)?' ('+colTime(c.col)+')':'')+' — leave blank to delete:', c.text);
+  if(t===null) return;
+  if(t.trim()==='') chartComments.splice(i,1); else c.text = t.trim();
+  redrawComments();
+}
+function commentClick(evt){
+  const pt = svgPoint(evt);
+  const i = commentAt(pt);
+  if(i>=0){ editComment(i); return; }
+  const col = chartCol(pt.x);
+  const t = prompt('Comment'+(colTime(col)?' at '+colTime(col):'')+':', '');
+  if(t===null || t.trim()==='') return;
+  chartComments.push({col, y: Math.min(plotH-7, Math.max(7, pt.y)), text: t.trim()});
+  redrawComments();
+}
+function redrawComments(){
+  sortComments();
+  commentGroup.innerHTML = '';
+  chartComments.forEach((c,i)=>{
+    const x = c.col*COLW;
+    const circ = document.createElementNS(nsSvg,'circle');
+    circ.setAttribute('cx', x); circ.setAttribute('cy', c.y); circ.setAttribute('r', 6);
+    circ.setAttribute('fill','#fff'); circ.setAttribute('stroke','#2b6777'); circ.setAttribute('stroke-width',1.2);
+    commentGroup.appendChild(circ);
+    const t = document.createElementNS(nsSvg,'text');
+    t.setAttribute('x', x); t.setAttribute('y', c.y+0.5);
+    t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','middle');
+    t.setAttribute('font-size', 8); t.setAttribute('font-weight','700'); t.setAttribute('fill','#2b6777');
+    t.textContent = i+1;
+    const title = document.createElementNS(nsSvg,'title');
+    title.textContent = c.text;
+    t.appendChild(title);
+    commentGroup.appendChild(t);
+  });
+  renderCommentList();
+}
+function renderCommentList(){
+  const box = document.getElementById('vitals-comments');
+  if(!box || !chartComments) return;
+  box.innerHTML = '';
+  box.hidden = chartComments.length===0;
+  if(!chartComments.length) return;
+  const h = document.createElement('span');
+  h.className = 'vc-title'; h.textContent = 'Comments:';
+  box.appendChild(h);
+  chartComments.forEach((c,i)=>{
+    const item = document.createElement('span');
+    item.className = 'vc-item';
+    item.title = 'Click to edit';
+    const n = document.createElement('span'); n.className = 'vc-num'; n.textContent = i+1;
+    item.appendChild(n);
+    const tm = colTime(c.col);
+    if(tm){ const s = document.createElement('span'); s.className = 'vc-time'; s.textContent = tm; item.appendChild(s); }
+    item.appendChild(document.createTextNode(c.text));
+    item.onclick = ()=> editComment(i);
+    box.appendChild(item);
+  });
+}
+
+// ---- Value readout under the cursor (screen only): a faint guide line plus
+// the value and clock time at the snapped column. Toggle with "Show values" / N.
+let showValues = true;
+const hoverGroup = document.createElementNS(nsSvg,'g');
+hoverGroup.setAttribute('class','no-print');
+hoverGroup.style.pointerEvents = 'none';
+svg.appendChild(hoverGroup);
+function hideReadout(){ hoverGroup.innerHTML = ''; }
+function showReadout(evt){
+  hoverGroup.innerHTML = '';
+  if(!showValues) return;
+  const {x,y} = svgPoint(evt);
+  if(x<0 || x>plotW || y<0 || y>plotH) return;
+  const col = chartCol(x);
+  const val = Math.min(220, Math.max(40, yToValue(y)));
+  const cy = valueToY(val), cx = col*COLW;
+  const guide = document.createElementNS(nsSvg,'line');
+  guide.setAttribute('x1',0); guide.setAttribute('x2',plotW);
+  guide.setAttribute('y1',cy); guide.setAttribute('y2',cy);
+  guide.setAttribute('stroke','#2b6777'); guide.setAttribute('stroke-width',0.6);
+  guide.setAttribute('stroke-dasharray','3,2'); guide.setAttribute('opacity','0.6');
+  hoverGroup.appendChild(guide);
+  const vline = document.createElementNS(nsSvg,'line');
+  vline.setAttribute('x1',cx); vline.setAttribute('x2',cx);
+  vline.setAttribute('y1',0); vline.setAttribute('y2',plotH);
+  vline.setAttribute('stroke','#2b6777'); vline.setAttribute('stroke-width',0.6);
+  vline.setAttribute('opacity','0.4');
+  hoverGroup.appendChild(vline);
+  const tm = colTime(col);
+  const label = (chartMode==='comment' ? '' : activeParam+' ') + val + (tm ? '  ' + tm : '');
+  const t = document.createElementNS(nsSvg,'text');
+  t.setAttribute('font-size', 10); t.setAttribute('font-weight','700'); t.setAttribute('fill','#2b6777');
+  t.textContent = label;
+  hoverGroup.appendChild(t);
+  const w = t.getComputedTextLength ? t.getComputedTextLength() : label.length*6;
+  let lx = cx + 8, ly = cy - 7;
+  if(lx + w + 4 > plotW) lx = cx - 8 - w;
+  if(ly - 9 < 0) ly = cy + 15;
+  t.setAttribute('x', lx); t.setAttribute('y', ly);
+  const bg = document.createElementNS(nsSvg,'rect');
+  bg.setAttribute('x', lx-2); bg.setAttribute('y', ly-10);
+  bg.setAttribute('width', w+4); bg.setAttribute('height', 13);
+  bg.setAttribute('rx', 2); bg.setAttribute('fill','#fff'); bg.setAttribute('opacity','0.9');
+  bg.setAttribute('stroke','#2b6777'); bg.setAttribute('stroke-width',0.5);
+  hoverGroup.insertBefore(bg, t);
+}
+svg.addEventListener('pointermove', showReadout);
+svg.addEventListener('pointerleave', hideReadout);
+function setShowValues(on){
+  showValues = on;
+  document.getElementById('values-toggle').classList.toggle('active', on);
+  if(!on) hideReadout();
+}
+document.getElementById('values-toggle').addEventListener('click', ()=> setShowValues(!showValues));
 
 // ================= technique-driven show/hide + non-destructive prefill =================
 // Technique buttons are independent toggles (not a radio group) so a failed
@@ -1652,6 +1817,19 @@ function wireSameLineChecklist(containerId, targetId, prefix, lineLabel, insertA
 wireSameLineChecklist('history-checks', 'history-text', '', 'Hx:');
 wireSameLineChecklist('prev-anaes-checks', 'prev-anaes-text', '');
 wireSameLineChecklist('now-checks', 'history-text', '', 'Now:', 'history-checks');
+
+// ================= BMI (General examination) =================
+// Shown under Sats only when both a valid height (m) and mass (kg) are entered.
+// Height typed in cm (e.g. 165) is accepted too.
+function updateBMI(){
+  let h = parseFloat(document.getElementById('ge-height').value);
+  const m = parseFloat(document.getElementById('ge-mass').value);
+  const line = document.getElementById('bmi-line');
+  if(h>3) h = h/100;
+  if(!(h>0.5 && h<3 && m>0)){ line.hidden = true; document.getElementById('bmi-out').textContent = ''; return; }
+  document.getElementById('bmi-out').textContent = (m/(h*h)).toFixed(1);
+  line.hidden = false;
+}
 
 // "Other" proposed operation
 function toggleOpOther(){
@@ -1904,7 +2082,10 @@ function resetForm(){
   Object.keys(chartData).forEach(p=> chartData[p] = new Array(COLS).fill(null));
   chartMode = 'manual';
   isDragging = false; dragLastCol = null;
-  svg.classList.remove('drag-active');
+  svg.classList.remove('drag-active','comment-mode');
+  chartComments.length = 0;
+  redrawComments();
+  updateBMI();
   document.querySelectorAll('#chart-mode-selector .legend-btn[data-mode]').forEach(b=>b.classList.toggle('active', b.dataset.mode==='manual'));
   setActiveParam('SBP');
   redrawChart();
@@ -1942,10 +2123,10 @@ document.getElementById('hx-anaemia').addEventListener('change', (e)=>{
 
 // ================= Keyboard shortcuts for the vitals chart =================
 // 1 SBP, 2 MAP, 3 HR, 4 DBP; S/F/O fluid Start/Finish/Ongoing; M/D/A chart mode
-// Manual/Drag/Auto-cycle; Backspace/Delete clears the active parameter's latest
+// Manual/Drag/Auto-cycle/Comment; N toggles the cursor value readout; Backspace/Delete clears the active parameter's latest
 // (right-most) point. All ignored while typing in a field.
 const FLUID_KEYS = {s:'start', f:'finish', o:'ongoing'};
-const MODE_KEYS = {m:'manual', d:'drag', a:'cycle'};
+const MODE_KEYS = {m:'manual', d:'drag', a:'cycle', c:'comment'};
 const PARAM_KEYS = {'1':'SBP','2':'MAP','3':'HR','4':'DBP'};
 function isTypingTarget(el){
   if(!el) return false;
@@ -1979,8 +2160,13 @@ document.addEventListener('keydown', (e)=>{
     if(btn) btn.click();
     return;
   }
+  if(k==='n'){ e.preventDefault(); setShowValues(!showValues); return; }
   if(e.key==='Backspace' || e.key==='Delete'){
     e.preventDefault();
+    if(chartMode==='comment'){
+      if(chartComments.length && confirm('Delete the latest comment?')){ chartComments.pop(); redrawComments(); }
+      return;
+    }
     const pts = chartData[activeParam];
     for(let c=COLS-1;c>=0;c--){ if(pts[c]!==null){ pts[c] = null; redrawChart(); break; } }
   }
