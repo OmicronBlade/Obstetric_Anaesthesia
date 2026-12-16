@@ -91,6 +91,7 @@
   .hx-sub .chk{margin-right:0;}
   .hx-parent:has(> input:checked) > .hx-sub{display:inline-flex;}
   .hx-sub:has(.hx-ldl:checked) .hx-vl{display:none;}
+  .chk-disabled{opacity:.45;}
   .hx-vl{display:inline-flex;align-items:center;gap:3px;}
   input.hx-subtext{width:72px;font-size:10.5px;}
   .calc-box{background:var(--accent-bg);border:1px solid var(--accent);padding:5px 7px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:11px;margin-top:5px;}
@@ -280,7 +281,7 @@
       <span class="hxrow-label">Hx:</span>
       <div class="comp-list hx-lines no-print" id="history-checks">
         <div class="hxline">
-          <span class="chk"><input type="checkbox" data-tag="NBB"> Normal Booking Bloods</span>
+          <span class="chk"><input type="checkbox" data-tag="NBB" id="hx-nbb"> Normal Booking Bloods</span>
           <span class="chk hx-parent"><input type="checkbox" data-tag="RVD" id="hx-rvd"> RVD
             <span class="hx-sub"><label class="chk"><input type="checkbox" id="hx-rvd-ldl" class="hx-ldl">LDL</label><span class="hx-vl">VL <input type="text" id="hx-rvd-vl" class="hx-subtext" placeholder="copies/mL"></span></span>
           </span>
@@ -289,11 +290,17 @@
           </span>
         </div>
         <div class="hxline">
-          <span class="chk"><input type="checkbox" data-tag="CHPT"> Chronic HPT</span>
-          <span class="chk"><input type="checkbox" data-tag="PIH"> PIH</span>
-          <span class="chk"><input type="checkbox" data-tag="EOPET"> EOPET</span>
-          <span class="chk"><input type="checkbox" data-tag="LOPET"> LOPET</span>
-          <span class="chk"><input type="checkbox" data-tag="T2DM"> T2DM</span>
+          <span class="chk"><input type="checkbox" data-tag="CHPT" data-excl="htn"> Chronic HPT</span>
+          <span class="chk"><input type="checkbox" data-tag="PIH" data-excl="htn"> PIH</span>
+          <span class="chk"><input type="checkbox" data-tag="EOPET" data-excl="htn"> EOPET</span>
+          <span class="chk"><input type="checkbox" data-tag="LOPET" data-excl="htn"> LOPET</span>
+          <span class="chk hx-parent"><input type="checkbox" data-tag="T2DM" id="hx-t2dm"> T2DM
+            <span class="hx-sub">
+              <label class="chk"><input type="checkbox" data-dm="Diet">Diet</label>
+              <label class="chk"><input type="checkbox" data-dm="Oral">Oral</label>
+              <label class="chk"><input type="checkbox" data-dm="Insulin">Insulin</label>
+            </span>
+          </span>
         </div>
         <div class="hxline">
           <span class="chk hx-parent"><input type="checkbox" data-tag="Prev C/S" id="hx-prevcs"> Previous C/S
@@ -635,7 +642,7 @@
         <svg id="vitals-svg" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
     </div>
-    <div class="legend-row" id="param-selector">
+    <div class="legend-row no-print" id="param-selector">
       <div class="ps-line no-print">
         <span style="font-size:10.5px;color:var(--muted);">Active parameter — tap to change (auto-advances in Auto-cycle mode):</span>
         <button type="button" class="legend-btn" data-mode="comment" title="Click the chart to write a comment there; click a comment to edit it, right-click to delete it">Add comment<span class="kbd">C</span></button>
@@ -1838,6 +1845,10 @@ function hxTag(cb){
       const n = cb.parentElement.querySelector('input[data-n]:checked');
       return n ? 'Prev C/S '+n.dataset.n : 'Prev C/S';
     }
+    case 'hx-t2dm': {
+      const tx = Array.from(cb.parentElement.querySelectorAll('input[data-dm]:checked')).map(i=>i.dataset.dm);
+      return tx.length ? 'T2DM ('+tx.join(', ')+')' : 'T2DM';
+    }
     case 'hx-bmi': return v('hx-bmi-val') ? '↑BMI ('+v('hx-bmi-val')+')' : '↑BMI';
   }
   return cb.dataset.tag;
@@ -1857,6 +1868,19 @@ document.querySelectorAll('#history-checks .hx-parent > input[type=checkbox]').f
   });
 });
 wireSameLineChecklist('history-checks', 'history-text', '', 'Hx:', undefined, hxTag);
+// Normal Booking Bloods rules out RVD / RPR: ticking it unticks and locks them.
+// Registered on the checkbox itself so it runs before the Hx line is rebuilt.
+function syncNBB(){
+  const nbb = document.getElementById('hx-nbb').checked;
+  ['hx-rvd','hx-rpr'].forEach(id=>{
+    const cb = document.getElementById(id);
+    if(nbb && cb.checked){ cb.checked = false; cb.dispatchEvent(new Event('change', {bubbles:true})); }
+    cb.disabled = nbb;
+    cb.parentElement.classList.toggle('chk-disabled', nbb);
+    cb.parentElement.title = nbb ? 'Untick Normal Booking Bloods to select this' : '';
+  });
+}
+document.getElementById('hx-nbb').addEventListener('change', syncNBB);
 wireSameLineChecklist('prev-anaes-checks', 'prev-anaes-text', '');
 // Prev. C/S in Labour: "Active Phase" pops up once it is ticked; unticking
 // the parent clears it.
@@ -2151,6 +2175,7 @@ function resetForm(){
   chartComments.length = 0;
   redrawComments();
   updateBMI();
+  syncNBB();
   document.querySelectorAll('.legend-btn[data-mode]').forEach(b=>b.classList.toggle('active', b.dataset.mode==='manual'));
   setActiveParam('SBP');
   redrawChart();
