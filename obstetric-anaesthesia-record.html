@@ -85,8 +85,7 @@
   .hxrow-label{font-size:10px;color:var(--muted);flex:0 0 28px;line-height:16px;padding-top:1px;}
   .hxrow .comp-list{margin-bottom:0;}
   .calc-box{background:var(--accent-bg);border:1px solid var(--accent);padding:5px 7px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:11px;margin-top:5px;}
-  .sats-bmi{display:inline-flex;flex-direction:column;align-items:flex-start;}
-  .bmi-line{font-size:11px;color:var(--muted);padding-left:2px;}
+  .bmi-line{display:inline-block;font-size:11.5px;color:var(--muted);margin-left:10px;white-space:nowrap;vertical-align:middle;}
   .bmi-line[hidden]{display:none !important;}
   .bmi-line output{font-weight:700;color:var(--ink);}
   .calc-box output{font-weight:700;color:var(--accent);}
@@ -326,13 +325,11 @@
       <div class="field"><label>Mass (kg)</label><input type="number" step="0.1" class="sm" id="ge-mass" oninput="updateBMI()" data-label="Mass" data-unit="kg" data-min="30" data-max="250"></div>
       <div class="field"><label>BP</label><input type="text" class="sm" placeholder="       /"></div>
       <div class="field"><label>Pulse</label><input type="number" class="sm" data-label="Pulse" data-unit="bpm" data-min="40" data-max="180"></div>
-      <div class="sats-bmi">
-        <div class="field"><label>O₂ Sats (%)</label><input type="number" class="sm"></div>
-        <div class="bmi-line" id="bmi-line" hidden>BMI: <output id="bmi-out"></output> kg/m²</div>
-      </div>
+      <div class="field"><label>O₂ Sats (%)</label><input type="number" class="sm"></div>
     </div>
     <div class="field"><label>CVS:</label><input type="text" id="cvs-field" class="lg"><button type="button" class="quickfill no-print" onclick="quickFill('cvs-field','S1, S2, No murmurs, No failure')">Normal</button></div>
     <div class="field"><label>Resp:</label><input type="text" id="resp-field" class="lg"><button type="button" class="quickfill no-print" onclick="quickFill('resp-field','AEB, Clear, No distress')">Normal</button></div>
+    <span class="bmi-line" id="bmi-line" hidden>BMI: <output id="bmi-out"></output> kg/m²</span>
     <div class="field"><label>Notes:</label><textarea rows="1" class="additional"></textarea></div>
   </div>
 
